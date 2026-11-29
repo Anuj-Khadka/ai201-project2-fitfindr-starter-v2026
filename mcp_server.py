@@ -69,20 +69,25 @@ mcp = FastMCP("fitfindr", log_level="WARNING")
 
 # ── TODO: uncomment and fill this in ──────────────────────────────────────────
 #
-# @mcp.tool()
-# def search_listings(
-#     description: str,
-#     size: str | None = None,
-#     max_price: float | None = None,
-# ) -> list[dict]:
-#     """
-#     <-- YOUR DESCRIPTION GOES HERE.
-#
-#         One or two sentences. What does this tool do, what does it need, and
-#         what does it give back when it finds nothing? Written for a reader
-#         who cannot see the code.
-#     """
-#     return _search_listings_impl(description, size, max_price)
+@mcp.tool()
+def search_listings(
+    description: str,
+    size: str | None = None,
+    max_price: float | None = None,
+) -> list[dict]:
+    """
+   Search a fixed catalog of 40 secondhand clothing listings and return the best
+   keyword matches.
+
+   `description` is free-text keywords (eg/ "vintage graphic tee"). 
+   `size` is an optional size label such as "M", "L", or "W30", matched case-insensitively
+   against the listing's size tokens. 
+   `max_price` is an optional inclusive price ceiling in whole US dollars. Returns a list
+   of listing dict - each with id, title, description, category, style_tags, size, condition, 
+   price, colors, brand, and platform - best match first, at most 10. Returns an empty list when nothing
+   matches; never null and never an error. 
+    """
+    return _search_listings_impl(description, size, max_price)
 #
 # ──────────────────────────────────────────────────────────────────────────────
 #
