@@ -413,14 +413,22 @@ that produced it:
 
      Look for a pattern. Three misses on the same tool is one problem, not
      three. -->
-
+<!-- 
 | # | Criterion | Target | Verdict | How I decided |
 |---|---|---|---|---|
 | 1 |  |  |  |  |
 | 2 |  |  |  |  |
 | 3 |  |  |  |  |
 | 4 |  |  |  |  |
-| 5 |  |  |  |  |
+| 5 |  |  |  |  | -->
+
+| # | Criterion | Target | Try 1 | Try 2 | Try 3 | Try 4 | Try 5 | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| 1 | matching query completes | 4 of 5 | PASS | PASS | PASS | PASS | PASS | MET (5/5) |
+| 2 | impossible query stops early | 5 of 5 | PASS | PASS | PASS | PASS | PASS | MET (5/5) |
+| 3 | state handoff holds | 5 of 5 | PASS | PASS | PASS | PASS | PASS | MET (5/5) |
+| 4 | fit card names the price | 4 of 5 | PASS | PASS | PASS | PASS | PASS | MET (5/5) |
+| 5 | price ceiling respected | 5 of 5 | PASS | PASS | PASS | PASS | PASS | MET (5/5) |
 
 **Diagnoses**
 
