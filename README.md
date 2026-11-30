@@ -526,6 +526,32 @@ full. -->
 
 ---
 
+
+
+
+## Stretch Features
+
+Declared before building. Per the unit rule, the agent stays the same except for the
+MCP move, the one required improvement, and the features named here. I am attempting
+all three:
+
+1. **A second tool on MCP.** `create_fit_card` moves onto the MCP server alongside
+   `search_listings`, registered with the same `@mcp.tool()` pattern and called from the
+   loop through `call_tool`.
+
+2. **Retry with looser constraints.** When a search returns nothing *and* a size filter
+   was applied, the loop retries the search once without the size filter, and the
+   message/trace says which filter it dropped.
+
+3. **A second measured improvement.** Beyond the required price-formatting fix, I make one
+   more diagnosis-driven change and measure it before/after the same way.
+
+
+---
+
+
+
+
 ## The Improvement
 
 <!-- What you changed, why your diagnosis pointed at it, and the after-run in
