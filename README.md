@@ -381,17 +381,35 @@ No outfit suggestion was provided, so there's nothing to caption yet.
 
 | Criterion | Target | Try 1 | Try 2 | Try 3 | Try 4 | Try 5 | Verdict |
 |---|---|---|---|---|---|---|---|
-| 1.  |  |  |  |  |  |  |  |
-| 2.  |  |  |  |  |  |  |  |
-| 3.  |  |  |  |  |  |  |  |
-| 4.  |  |  |  |  |  |  |  |
-| 5.  |  |  |  |  |  |  |  |
+| matching query completes | 4 of 5 | PASS | PASS | PASS | PASS | PASS | MET (5/5) |
+| impossible query stops early | 5 of 5 | PASS | PASS | PASS | PASS | PASS | MET (5/5) |
+| state handoff holds | 5 of 5 | PASS | PASS | PASS | PASS | PASS | MET (5/5) |
+| fit card names the price | 4 of 5 | PASS | PASS | PASS | PASS | PASS | MET (5/5) |
+| price ceiling respected | 5 of 5 | PASS | PASS | PASS | PASS | PASS | MET (5/5) |
 
 **Real output from one try**, pasted as text, naming the file and function
 that produced it:
 
 ```
+Produced by run_eval.py::main · loop agent.py::run_agent (price ceiling respected, try 1)
 
+[1] parse_query
+      in:  silk slip dress in midi length under $40
+      out: dict with keys: description, size, max_price
+
+[2] search_listings (via MCP)
+      in:  dict with keys: description, size, max_price
+      out: 10 items: 90s Silk Slip Dress — Floral, Midi Length, Y2K Baby Tee — Butterfly Print, Leather Belt — Brown, Braided … +7 more
+      →    ceiling $40; dearest result $38.00; over ceiling: 0
+
+[3] select_item
+      out: id=lst_013  90s Silk Slip Dress — Floral, Midi Length
+
+[4] suggest_outfit
+      in:  item id=lst_013, wardrobe items=10
+
+[5] create_fit_card
+      out: Found this gorgeous 90s floral silk slip dress... Snagged it for just $30.0 and I'm listing it on depop today.
 ```
 
 ---
@@ -430,8 +448,13 @@ that produced it:
 | 4 | fit card names the price | 4 of 5 | PASS | PASS | PASS | PASS | PASS | MET (5/5) |
 | 5 | price ceiling respected | 5 of 5 | PASS | PASS | PASS | PASS | PASS | MET (5/5) |
 
-**Diagnoses**
 
+
+
+**Diagnoses**
+Fortunately, no criterion missed this run. All 5 met their targets. With no miss, there is 
+no place and mechanism failure to diagnose. The one quality issue the logs show, prices rendering
+as $18.0 instead of $18, is handled as the improvement below.
 
 
 ---
@@ -458,16 +481,17 @@ that produced it:
 [2] search_listings (via MCP)
       in:  dict with keys: description, size, max_price
       out: 10 items: Y2K Baby Tee — Butterfly Print, Graphic Tee — 2003 Tour Bootleg Style, Vintage Band Tee — Faded Grey … +7 more
+      →    ceiling $30; dearest result $30.00; over ceiling: 0
 
 [3] select_item
-      out: Y2K Baby Tee — Butterfly Print ($18.0, depop)
+      out: id=lst_002  Y2K Baby Tee — Butterfly Print
 
 [4] suggest_outfit
-      in:  dict with keys: item, wardrobe_items
-      out: Hey bestie! That Y2K butterfly baby tee is such a find—the pink and purple print gives major early-2000s pop s…
+      in:  item id=lst_002, wardrobe items=10
+      out: Hey bestie! That Y2K butterfly baby tee is such a cute find. Since it's a fitted, cropped piece, the best way …
 
 [5] create_fit_card
-      out: Still can't believe I scored this Y2K butterfly baby tee for just $18. The pink and purple print is literally …
+      out: Still not over finding this Y2K butterfly baby tee for only $18. I had to list it on depop immediately, but lo…
 
 ```
 
@@ -489,7 +513,7 @@ that produced it:
 
 **On the MCP move:** `search_listings` now runs through the MCP server. `run_agent` calls
 `call_tool("search_listings", {...})` instead of the function directly, which is why step 2 reads
-`search_listings (via MCP)`. The results came back identical to the direct call, same lisings, same order, 
+`search_listings (via MCP)`. The results came back identical to the direct call, same listings, same order, 
 so nothing behaved differently after the rewire.
 
 
