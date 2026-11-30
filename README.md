@@ -622,6 +622,7 @@ normal run shows `[6] create_fit_card (via MCP)` producing the caption.
 
 ---
 
+
 ## The Improvement
 
 <!-- What you changed, why your diagnosis pointed at it, and the after-run in
@@ -659,7 +660,6 @@ it raw, so the model sometimes echoed the trailing `.0`. A caption reading "$18.
 
 
 
-
 **Did it help, and how do I know:**
 
 <!-- If it made things worse, say that. Honestly reported, that earns full
@@ -674,12 +674,32 @@ After  (try 1): "...It was only $18 on depop, which feels like a steal."
 
 ---
 
+
+
 ## What's Still Broken
 
 <!-- For each criterion still missed: what you'd do, and why you stopped where
      you did. "I ran out of time" is fine if it's true. Pretending nothing is
      left is not. -->
 
+No criterion is failing, but the agent still has real limits:
+
+- **Search is plain keyword overlap, not semantic.** "tee" overlaps "graphic tee", but a query like
+  "going-out top" wouldn't match a listing described as a "baby tee" even if it fits. My criterion 1
+  target (4 of 5) already reflects this; closing it would mean embeddings, out of scope for this unit.
+  The retry-without-size stretch softens one failure mode (size too strict) but not vocabulary mismatch.
+
+- **The empty-wardrobe path gives generic advice.** With nothing saved, `suggest_outfit` names general
+  pieces rather than items the user owns — correct, but a thinner experience. A real product would nudge
+  the user to add a few pieces first.
+
+- **The price fix assumes whole-dollar prices.** `:.0f` rounds, so a $29.99 listing would print as $30.
+  Every price in this dataset is whole, so it's safe here; on real data I'd drop the decimals only when
+  the price is actually whole.
+
+- **Each MCP call spawns a fresh server process.** With two tools on MCP now, a completing run starts
+  the server twice and the per-process rate-limit pacing resets each time. It works (the adapter retries
+  on pushback) but it's slower than a held connection — fine for a unit, not for production.
 
 
 <!-- ═════════════════════════════════════════════════════════════════════
