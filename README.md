@@ -561,24 +561,46 @@ all three:
 
 **What I changed:**
 
+In `create_fit_card` (tools.py), I formatted the price as whole dollars in the prompt —
+`${new_item['price']}` → `${new_item['price']:.0f}` — so the model sees `Price: $18` instead
+of `Price: $18.0`.
+
+
+
 **Which failure it was meant to fix:**
+
+No criterion missed, so this isn't a criterion fix — it's the one quality issue the before-run
+surfaced. In the "fit card names the price" scenario, 2 of 5 cards (tries 1 and 5) wrote the
+price as `$18.0`. The cause was mechanical: `new_item['price']` is a float and the prompt passed
+it raw, so the model sometimes echoed the trailing `.0`. A caption reading "$18.0" looks unpolished.
+
+
+
 
 ### Run Log — After
 
 | Criterion | Target | Try 1 | Try 2 | Try 3 | Try 4 | Try 5 | Verdict |
 |---|---|---|---|---|---|---|---|
-| 1.  |  |  |  |  |  |  |  |
-| 2.  |  |  |  |  |  |  |  |
-| 3.  |  |  |  |  |  |  |  |
-| 4.  |  |  |  |  |  |  |  |
-| 5.  |  |  |  |  |  |  |  |
+| 1. matching query completes | 4 of 5 | PASS | PASS | PASS | PASS | PASS | MET (5/5) |
+| 2. impossible query stops early | 5 of 5 | PASS | PASS | PASS | PASS | PASS | MET (5/5) |
+| 3. state handoff holds | 5 of 5 | PASS | PASS | PASS | PASS | PASS | MET (5/5) |
+| 4. fit card names the price | 4 of 5 | PASS | PASS | PASS | PASS | PASS | MET (5/5) |
+| 5. price ceiling respected | 5 of 5 | PASS | PASS | PASS | PASS | PASS | MET (5/5) |
+
+
+
 
 **Did it help, and how do I know:**
 
 <!-- If it made things worse, say that. Honestly reported, that earns full
      credit and is more interesting than one that worked. -->
 
+Yes, in the before-run, 2 of 5 cards in the fit-card scenario wrote `$18.0`; in the after-run,
+0 of 5 did — every card wrote `$18` (and `$30` / `$42` / `$45` elsewhere), with no criterion
+regressing. The measure is a straight count of cards whose price carries a trailing `.0`: 2 → 0.
 
+Before (try 1): "...Scored this absolute gem for just $18.0 over on depop."
+After  (try 1): "...It was only $18 on depop, which feels like a steal."
 
 ---
 

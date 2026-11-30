@@ -231,7 +231,9 @@ def create_fit_card(outfit: str, new_item: dict) -> str:
     prompt = (
         f"Write a caption for this thrift find.\n"
         f"Item: {new_item['title']}\n"
-        f"Price: ${new_item['price']} on {new_item['platform']}\n"
+        # f"Price: ${new_item['price']} on {new_item['platform']}\n"
+        
+        f"Price: ${new_item['price']:.0f} on {new_item['platform']}\n"
         f"Outfit idea: {outfit}\n"
     )
     return generate(prompt, system=system)
