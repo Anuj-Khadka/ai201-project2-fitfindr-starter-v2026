@@ -19,7 +19,7 @@ import config
 import trace
 from tools import search_listings, suggest_outfit, create_fit_card
 from generate import ModelUnavailable
-from mcp_client import call_tool
+from mcp_client import call_tool, MCPError
 
 
 # ── session state ─────────────────────────────────────────────────────────────
@@ -47,6 +47,7 @@ def new_session(query: str, wardrobe: dict) -> dict:
         "outfit_suggestion": None,   # what suggest_outfit returned
         "fit_card": None,            # what create_fit_card returned
         "error": None,               # set when the run ended early
+        "dropped_filters": [],       # filters loosened on an empty-search retry (stretch)
     }
 
 
@@ -171,7 +172,29 @@ def run_agent(query: str, wardrobe: dict) -> dict:
     )
 
 
-    # ── THE BRANCH ── nothing matched: stop before suggest_outfit
+    # ── THE BRANCH ── nothing matched
+    if not session["search_results"]:
+        # Stretch: if a size filter was applied, retry once without it before
+        # giving up, and record what was dropped.
+        if parsed["size"]:
+            count += 1
+            trace.check_iterations(count)
+            retry = call_tool("search_listings", {
+                "description": parsed["description"],
+                "size": None,
+                "max_price": parsed["max_price"],
+            })
+            trace.step(
+                "search_listings (retry, no size)",
+                inputs={"description": parsed["description"], "size": None, "max_price": parsed["max_price"]},
+                returned=retry,
+                note=f"empty with size '{parsed['size']}' — retried without the size filter",
+            )
+            if retry:
+                session["search_results"] = retry
+                session["dropped_filters"].append(f"size '{parsed['size']}'")
+
+    # still empty after any retry: stop before suggest_outfit
     if not session["search_results"]:
         bits = []
         if parsed["max_price"] is not None:
@@ -216,16 +239,19 @@ def run_agent(query: str, wardrobe: dict) -> dict:
         # write the fit card
         count += 1
         trace.check_iterations(count)
-        session["fit_card"] = create_fit_card(
-            session["outfit_suggestion"], session["selected_item"]
-        )
-        trace.step("create_fit_card", returned=session["fit_card"])
-    except ModelUnavailable as exc:
+        session["fit_card"] = call_tool("create_fit_card", {
+            "outfit": session["outfit_suggestion"],
+            "new_item": session["selected_item"],
+        })
+        trace.step("create_fit_card (via MCP)", returned=session["fit_card"])
+    except (ModelUnavailable, MCPError) as exc:
+        # suggest_outfit raises ModelUnavailable directly; create_fit_card now
+        # runs through MCP, so a model failure there arrives as MCPError.
         session["error"] = (
             f"The styling model is unavailable right now ({exc}). "
             f"Your search found listings — try again in a moment."
         )
-        trace.step("model call", note=f"ModelUnavailable: {exc}")
+        trace.step("model call", note=f"model unavailable: {exc}")
         return session
 
     return session

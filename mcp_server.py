@@ -60,6 +60,7 @@ works with a direct call, and **a documented failure earns the point in full.**
 from mcp.server.fastmcp import FastMCP
 
 from tools import search_listings as _search_listings_impl  # noqa: F401 — you'll use this below
+from tools import create_fit_card as _create_fit_card_impl   # stretch: second tool on MCP
 
 # log_level="WARNING" keeps the server from printing an INFO line for every
 # request. Without it your terminal fills with "Processing request of type
@@ -88,6 +89,21 @@ def search_listings(
    matches; never null and never an error. 
     """
     return _search_listings_impl(description, size, max_price)
+
+
+@mcp.tool()
+def create_fit_card(outfit: str, new_item: dict) -> str:
+    """
+    Write a short social caption a thrifter would post about a find.
+
+    `outfit` is the outfit-suggestion text to caption. `new_item` is the listing
+    dict being captioned — it needs at least `title`, `price` (a number, in whole
+    US dollars), and `platform`. Returns a 2-to-4 sentence caption as a string
+    that names the item, its price, and the platform once each. If `outfit` is
+    empty or whitespace, returns a short message saying there is nothing to
+    caption yet — never null and never an error.
+    """
+    return _create_fit_card_impl(outfit, new_item)
 #
 # ──────────────────────────────────────────────────────────────────────────────
 #

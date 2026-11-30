@@ -511,10 +511,12 @@ as $18.0 instead of $18, is handled as the improvement below.
 
 ```
 
-**On the MCP move:** `search_listings` now runs through the MCP server. `run_agent` calls
-`call_tool("search_listings", {...})` instead of the function directly, which is why step 2 reads
-`search_listings (via MCP)`. The results came back identical to the direct call, same listings, same order, 
-so nothing behaved differently after the rewire.
+**On the MCP move:** `search_listings` and — as a stretch — `create_fit_card` both run through the
+MCP server now. `run_agent` calls them with `call_tool(...)` instead of directly, which is why the
+trace reads `search_listings (via MCP)` and `create_fit_card (via MCP)`. The return values came
+back identical to the direct calls — same listings, same captions — so nothing behaved differently
+after the rewire, except that a tool's failure now arrives as `MCPError` rather than the tool's own
+exception (handled in the stretch section above).
 
 
 <!-- what changed in your code, and whether anything
@@ -572,6 +574,53 @@ After  (price-ceiling try 2): "**Outfit 1: Grunge-Cottagecore Contrast** Layer t
 ---
 
 
+
+### Stretch — retry with looser constraints
+
+**What it does:** When a search returns nothing *and* the query carried a size filter, the loop
+retries the search once with the size dropped before giving up. The retry is logged as its own
+trace step, and the dropped filter is recorded in `session["dropped_filters"]`. If the retry finds
+listings the run continues normally; if it's still empty, the loop stops at the branch as before.
+
+**Where:** `agent.py::run_agent`, in the empty-search branch. Only the size is dropped — the price
+ceiling and keywords stay, so it's a loosening, not a reset.
+
+**Evidence — a size no listing has now recovers instead of dead-ending:**
+
+    vintage graphic tee size XXXL under $30
+    [2] search_listings (via MCP)         out: [] (empty)
+    [3] search_listings (retry, no size)  out: 10 items …  → empty with size 'XXXL' — retried without the size filter
+    [4] select_item … [6] create_fit_card (completes)
+
+**Evidence — a genuinely impossible query still stops (criterion 2 holds):**
+
+    designer ballgown size XXS under $5
+    [2] search_listings (via MCP)         out: [] (empty)
+    [3] search_listings (retry, no size)  out: [] (empty)  → empty with size 'XXS' — retried without the size filter
+    [4] branch → empty search — stopping before suggest_outfit
+
+
+---
+
+
+### Stretch — a second tool on MCP
+
+**What it does:** `create_fit_card` now runs through the MCP server alongside `search_listings`.
+`run_agent` calls `call_tool("create_fit_card", {"outfit": ..., "new_item": ...})` instead of the
+function directly, and `mcp_server.py` registers it with a published docstring (inputs, whole-dollar
+price, the empty-outfit case).
+
+**The catch I had to handle:** a model failure *inside* an MCP tool doesn't reach the client as
+`ModelUnavailable` — `mcp_client.call_tool` turns any tool error into `MCPError`. So I broadened the
+loop's handler to `except (ModelUnavailable, MCPError)`: `suggest_outfit` (still a direct call)
+raises `ModelUnavailable`, `create_fit_card` (now over MCP) raises `MCPError`, and both land in the
+same graceful "model unavailable" path. Verified — a bad key still yields a message, not a stack
+trace, and `fit_card` stays None.
+
+**Evidence:** `mcp_client.py` now lists two tools (`search_listings`, `create_fit_card`), and a
+normal run shows `[6] create_fit_card (via MCP)` producing the caption.
+
+---
 
 ## The Improvement
 
