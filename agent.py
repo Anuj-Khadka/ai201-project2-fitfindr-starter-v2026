@@ -158,11 +158,18 @@ def run_agent(query: str, wardrobe: dict) -> dict:
         "max_price": parsed["max_price"],
     })
 
+    results = session["search_results"]
+    note = ""
+    if parsed["max_price"] is not None and results:
+        over = sum(1 for r in results if r["price"] > parsed["max_price"])
+        note = f"ceiling ${parsed['max_price']:.0f}; dearest result ${max(r['price'] for r in results):.2f}; over ceiling: {over}"
     trace.step(
         "search_listings (via MCP)",
         inputs={"description": parsed["description"], "size": parsed["size"], "max_price": parsed["max_price"]},
-        returned=session["search_results"],
+        returned=results,
+        note=note,
     )
+
 
     # ── THE BRANCH ── nothing matched: stop before suggest_outfit
     if not session["search_results"]:
@@ -180,7 +187,9 @@ def run_agent(query: str, wardrobe: dict) -> dict:
     count += 1
     trace.check_iterations(count)
     session["selected_item"] = session["search_results"][0]
-    trace.step("select_item", returned=session["selected_item"])
+    # trace.step("select_item", returned=session["selected_item"])
+
+    trace.step("select_item", returned=f"id={session['selected_item']['id']}  {session['selected_item']['title']}")
 
     # the two model-backed tools — if the model is unreachable, stop with a
     # message instead of a stack trace (unit 4 failure mode #3)
@@ -191,10 +200,16 @@ def run_agent(query: str, wardrobe: dict) -> dict:
         session["outfit_suggestion"] = suggest_outfit(
             session["selected_item"], session["wardrobe"]
         )
+        # trace.step(
+        #     "suggest_outfit",
+        #     inputs={"item": session["selected_item"]["title"],
+        #             "wardrobe_items": len(session["wardrobe"].get("items", []))},
+        #     returned=session["outfit_suggestion"],
+        # )
+
         trace.step(
             "suggest_outfit",
-            inputs={"item": session["selected_item"]["title"],
-                    "wardrobe_items": len(session["wardrobe"].get("items", []))},
+            inputs=f"item id={session['selected_item']['id']}, wardrobe items={len(session['wardrobe'].get('items', []))}",
             returned=session["outfit_suggestion"],
         )
 

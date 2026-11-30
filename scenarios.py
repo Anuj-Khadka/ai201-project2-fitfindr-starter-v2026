@@ -47,6 +47,31 @@ SCENARIOS = [
     # For a fit-card criterion, you probably want the SAME query listed more
     # than once, or several different items, depending on what your criterion
     # actually says.
+
+    {
+        # Criterion 3 — state handoff. Any matching query; what we check is
+        # that the item selected is the item suggest_outfit receives.
+        "name": "state handoff holds",
+        "query": "90s track jacket in size M",
+        "wardrobe": "example",
+        "criterion": 3,
+    },
+    {
+        # Criterion 4 — fit card names the price. SAME query 5x = same item,
+        # so the only thing that varies is the model's wording.
+        "name": "fit card names the price",
+        "query": "vintage graphic tee under $30",
+        "wardrobe": "example",
+        "criterion": 4,
+    },
+    {
+        # Criterion 5 — price ceiling respected. A query with a ceiling;
+        # we check every result sits under it.
+        "name": "price ceiling respected",
+        "query": "silk slip dress in midi length under $40",
+        "wardrobe": "example",
+        "criterion": 5,
+    },
 ]
 
 WARDROBES = ("example", "empty")
