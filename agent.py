@@ -143,6 +143,7 @@ def run_agent(query: str, wardrobe: dict) -> dict:
     trace.check_iterations(count)
     session["parsed"] = _parse_query(query)
     parsed = session["parsed"]
+    trace.step("parse_query", inputs=query, returned=parsed)
 
     # search
     count += 1
@@ -157,6 +158,12 @@ def run_agent(query: str, wardrobe: dict) -> dict:
         "max_price": parsed["max_price"],
     })
 
+    trace.step(
+        "search_listings (via MCP)",
+        inputs={"description": parsed["description"], "size": parsed["size"], "max_price": parsed["max_price"]},
+        returned=session["search_results"],
+    )
+
     # ── THE BRANCH ── nothing matched: stop before suggest_outfit
     if not session["search_results"]:
         bits = []
@@ -166,26 +173,45 @@ def run_agent(query: str, wardrobe: dict) -> dict:
             bits.append(f"removing the size '{parsed['size']}' filter")
         bits.append("trying different keywords")
         session["error"] = "No listings matched. Try " + ", or ".join(bits) + "."
+        trace.step("branch", note="empty search — stopping before suggest_outfit")
         return session
 
     # choose the first result and put it in the session
     count += 1
     trace.check_iterations(count)
     session["selected_item"] = session["search_results"][0]
+    trace.step("select_item", returned=session["selected_item"])
 
-    # suggest an outfit — reads the item back out of the session
-    count += 1
-    trace.check_iterations(count)
-    session["outfit_suggestion"] = suggest_outfit(
-        session["selected_item"], session["wardrobe"]
-    )
+    # the two model-backed tools — if the model is unreachable, stop with a
+    # message instead of a stack trace (unit 4 failure mode #3)
+    try:
+        # suggest an outfit — reads the item back out of the session
+        count += 1
+        trace.check_iterations(count)
+        session["outfit_suggestion"] = suggest_outfit(
+            session["selected_item"], session["wardrobe"]
+        )
+        trace.step(
+            "suggest_outfit",
+            inputs={"item": session["selected_item"]["title"],
+                    "wardrobe_items": len(session["wardrobe"].get("items", []))},
+            returned=session["outfit_suggestion"],
+        )
 
-    # write the fit card
-    count += 1
-    trace.check_iterations(count)
-    session["fit_card"] = create_fit_card(
-        session["outfit_suggestion"], session["selected_item"]
-    )
+        # write the fit card
+        count += 1
+        trace.check_iterations(count)
+        session["fit_card"] = create_fit_card(
+            session["outfit_suggestion"], session["selected_item"]
+        )
+        trace.step("create_fit_card", returned=session["fit_card"])
+    except ModelUnavailable as exc:
+        session["error"] = (
+            f"The styling model is unavailable right now ({exc}). "
+            f"Your search found listings — try again in a moment."
+        )
+        trace.step("model call", note=f"ModelUnavailable: {exc}")
+        return session
 
     return session
 
