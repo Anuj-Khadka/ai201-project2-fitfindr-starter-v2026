@@ -443,16 +443,49 @@ that produced it:
 **Happy path**
 
 ```
+[1] parse_query
+      in:  vintage graphic tee under $30
+      out: dict with keys: description, size, max_price
+
+[2] search_listings (via MCP)
+      in:  dict with keys: description, size, max_price
+      out: 10 items: Y2K Baby Tee — Butterfly Print, Graphic Tee — 2003 Tour Bootleg Style, Vintage Band Tee — Faded Grey … +7 more
+
+[3] select_item
+      out: Y2K Baby Tee — Butterfly Print ($18.0, depop)
+
+[4] suggest_outfit
+      in:  dict with keys: item, wardrobe_items
+      out: Hey bestie! That Y2K butterfly baby tee is such a find—the pink and purple print gives major early-2000s pop s…
+
+[5] create_fit_card
+      out: Still can't believe I scored this Y2K butterfly baby tee for just $18. The pink and purple print is literally …
 
 ```
 
 **Empty search**
 
 ```
+[1] parse_query
+      in:  designer ballgown size XXS under $5
+      out: dict with keys: description, size, max_price
+
+[2] search_listings (via MCP)
+      in:  dict with keys: description, size, max_price
+      out: [] (empty)
+
+[3] branch
+      →    empty search — stopping before suggest_outfit
 
 ```
 
-**On the MCP move:** <!-- what changed in your code, and whether anything
+**On the MCP move:** `search_listings` now runs through the MCP server. `run_agent` calls
+`call_tool("search_listings", {...})` instead of the function directly, which is why step 2 reads
+`search_listings (via MCP)`. The results came back identical to the direct call, same lisings, same order, 
+so nothing behaved differently after the rewire.
+
+
+<!-- what changed in your code, and whether anything
 behaved differently afterwards. If the rewire didn't work, say exactly where it
 broke — the error text and the last thing that worked. That earns the point in
 full. -->
