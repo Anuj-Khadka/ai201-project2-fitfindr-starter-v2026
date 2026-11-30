@@ -155,10 +155,18 @@ def suggest_outfit(new_item: dict, wardrobe: dict) -> str:
 
     if not items:
         # empty wardrobe -> general advice, not a crash or ""
+        # system = (
+        #     "You are a thrift styling assistant. The user has no wardrobe saved "
+        #     "yet, so give general outfit ideas for this one item."
+        # )
+
         system = (
             "You are a thrift styling assistant. The user has no wardrobe saved "
-            "yet, so give general outfit ideas for this one item."
+            "yet, so give general outfit ideas for this one item. "
+            "Start straight with the outfit ideas — do not introduce yourself or "
+            "call yourself an assistant."
         )
+
         prompt = (
             f"Suggest one or two outfits built around this thrifted item:\n"
             f"{item_desc}\n"
@@ -169,10 +177,18 @@ def suggest_outfit(new_item: dict, wardrobe: dict) -> str:
             f"- {w['name']} ({w['category']}; {', '.join(w['colors'])})"
             for w in items
         )
+        # system = (
+        #     "You are a thrift styling assistant. Build outfits using pieces the "
+        #     "user already owns, naming them explicitly."
+        # )
+
         system = (
             "You are a thrift styling assistant. Build outfits using pieces the "
-            "user already owns, naming them explicitly."
+            "user already owns, naming them explicitly. "
+            "Start straight with the outfit ideas — do not introduce yourself or "
+            "call yourself an assistant."
         )
+
         prompt = (
             f"The user is considering this item:\n{item_desc}\n\n"
             f"Their wardrobe:\n{closet}\n\n"

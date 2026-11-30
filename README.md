@@ -551,6 +551,27 @@ all three:
 
 
 
+### Stretch — second measured improvement: outfit voice
+
+**What I changed:** In `suggest_outfit` (both the empty- and stocked-wardrobe branches), I added
+a directive to the system prompt: start straight with the outfit ideas, don't introduce yourself
+or call yourself an assistant.
+
+**Why:** In the after_price run, 3 of 30 outfit suggestions opened by announcing the assistant
+("As your thrift styling assistant, I am…") instead of giving advice — state-handoff try 3,
+price-ceiling tries 2 and 4.
+
+**Measure (before → after):** outfit suggestions opening by announcing the assistant: **3/30 → 0/30.**
+In the after_voice run every suggestion starts directly with the outfit. No criterion regressed —
+all five still MET.
+
+Before (price-ceiling try 2): "As your thrift styling assistant, I am so excited about this 90s floral silk slip dress…"
+After  (price-ceiling try 2): "**Outfit 1: Grunge-Cottagecore Contrast** Layer the Oversized grey crewneck sweatshirt over the 90s…"
+
+
+---
+
+
 
 ## The Improvement
 
